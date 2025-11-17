@@ -22,7 +22,7 @@
       }
       /* Make YouTube iframes non-interactive to prevent control conflicts */
       .video-js iframe {
-        pointer-events: none;
+        /* pointer-events: none; */
       }
       /* Hide VideoJS control bar */
       .vjs-control-bar {
@@ -219,7 +219,6 @@
           // Make the YouTube iframe non-interactive and unfocusable after it loads
           const iframe = this.el().querySelector("iframe");
           if (iframe) {
-            iframe.style.pointerEvents = "none";
             iframe.setAttribute("tabindex", "-1");
           }
 
@@ -266,6 +265,17 @@
               }
             });
           });
+
+          setInterval(() => {
+            if (!this.paused()) {
+              if (
+                document.activeElement === this.el().querySelector("iframe")
+              ) {
+                this.el().focus();
+                console.log(document.activeElement);
+              }
+            }
+          }, 1000);
         });
       });
 

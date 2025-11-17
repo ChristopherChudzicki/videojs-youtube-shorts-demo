@@ -2,3 +2,4 @@ node_modules
 site/static/
 !site/static/videojs/dist/.gitkeep
 !site/static/videojs-youtube/dist/.gitkeep
+.DS_Store

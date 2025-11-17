@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Iframe overlay: pointermove but click-through</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto;
+        background: #f5f7fb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .player-wrap {
+        position: relative;
+        width: 800px;
+        max-width: 95vw;
+        aspect-ratio: 16/9;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #000;
+      }
+
+      /* The iframe is the YouTube player */
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+
+      /* Visual overlay sitting on top of the iframe */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: auto; /* overlay participates in hit-testing */
+        z-index: 10;
+        /* visuals */
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(0, 0, 0, 0.02)
+        );
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none; /* we want pointer events for touch to be reported as pointermove */
+      }
+
+      .hud {
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        font-size: 13px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        backdrop-filter: blur(4px);
+      }
+
+      /* show an outline where pointer is (for demo) */
+      .cursor-dot {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none; /* don't intercept when re-enabled */
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06) inset;
+        background: rgba(255, 255, 255, 0.85);
+        z-index: 11;
+        mix-blend-mode: difference;
+      }
+
+      /* hint text below the player */
+      .note {
+        margin-top: 1rem;
+        color: #333;
+        font-size: 14px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="player-wrap" id="playerWrap">
+      <!-- Replace the src with any YouTube video ID you want -->
+      <iframe
+        id="ytFrame"
+        src="https://www.youtube.com/embed/dQw4w9WgXcQ"
+        title="YouTube video player"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      >
+      </iframe>
+
+      <div class="overlay" id="overlay" aria-hidden="true">
+        <div class="hud" id="hud">
+          Move the mouse — overlay captures <strong>pointermove</strong>.
+        </div>
+      </div>
+
+      <div class="cursor-dot" id="dot" style="display: none"></div>
+    </div>
+
+    <div class="note">
+      Click the video to play/pause (overlay temporarily disables itself on
+      pointerdown so the iframe receives the click).
+    </div>
+
+    <script>
+      (function () {
+        const overlay = document.getElementById("overlay");
+        const hud = document.getElementById("hud");
+        const dot = document.getElementById("dot");
+
+        // show pointer coordinates in the HUD (overlay must be top-most with pointer-events:auto)
+        overlay.addEventListener(
+          "pointermove",
+          (e) => {
+            hud.innerHTML = `overlay pointermove — <strong>x:</strong> ${Math.round(
+              e.clientX,
+            )} <strong>y:</strong> ${Math.round(e.clientY)}`;
+            // position the visual cursor dot (for demo)
+            dot.style.display = "block";
+            const wrapRect = document
+              .getElementById("playerWrap")
+              .getBoundingClientRect();
+            // convert client coords to position relative to the wrap
+            dot.style.left = e.clientX - wrapRect.left + "px";
+            dot.style.top = e.clientY - wrapRect.top + "px";
+          },
+          { passive: true },
+        );
+
+        // hide dot when pointer leaves overlay
+        overlay.addEventListener("pointerleave", () => {
+          hud.innerHTML = "pointer left overlay";
+          dot.style.display = "none";
+        });
+
+        // The toggle trick:
+        // On pointerdown we disable pointer-events so the browser will hit-test the underlying iframe
+        // and deliver pointerup/click to it. We re-enable the overlay in the next animation frame.
+        overlay.addEventListener("pointerdown", (e) => {
+          // Immediately disable the overlay so the browser will route the rest of the
+          // pointer sequence (up/click) to the element below (the iframe).
+          overlay.style.pointerEvents = "none";
+
+          // Defensive fallback: ensure we re-enable if rAF doesn't run for some reason:
+          const reenable = () => {
+            overlay.style.pointerEvents = "auto";
+          };
+
+          // Primary path: re-enable on the next frame (this runs after the browser dispatches pointerup/click)
+          let rafId = requestAnimationFrame(() => {
+            reenable();
+          });
+
+          // Safety fallback: re-enable after 300ms in case the rAF is delayed (e.g., background tab)
+          const timeoutId = setTimeout(() => {
+            cancelAnimationFrame(rafId);
+            reenable();
+          }, 300);
+
+          // Cleanup if overlay somehow receives a pointercancel while disabled (rare)
+          const cleanup = () => {
+            clearTimeout(timeoutId);
+            cancelAnimationFrame(rafId);
+            overlay.removeEventListener("pointercancel", cleanup);
+          };
+          overlay.addEventListener("pointercancel", cleanup);
+        });
+
+        // Optional: visual cue when overlay is re-enabled
+        const obs = new MutationObserver((muts) => {
+          for (const m of muts) {
+            if (m.attributeName === "style") {
+              const enabled =
+                getComputedStyle(overlay).pointerEvents !== "none";
+              overlay.style.outline = enabled
+                ? "none"
+                : "2px dashed rgba(255,255,255,0.12)";
+            }
+          }
+        });
+        obs.observe(overlay, { attributes: true });
+
+        // Note about pointer capture: we do NOT call setPointerCapture here because
+        // we don't want the overlay to "hold" the pointer through the iframe.
+        // The simple pointer-events toggle is enough for a typical click.
+      })();
+    </script>
+  </body>
+</html>

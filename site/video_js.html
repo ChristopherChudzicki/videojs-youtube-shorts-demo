@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       type="text/css"
       rel="stylesheet"
@@ -9,9 +10,13 @@
     <script src="./static/videojs/dist/video.min.js"></script>
     <script src="./static/videojs-youtube/dist/Youtube.min.js"></script>
     <style>
+      .video-js div:has(iframe) {
+        width: 100% !important;
+        height: 100% !important;
+      }
       .vjs-poster img {
-        height: 320px !important;
-        width: 180px !important;
+        height: 640px !important;
+        width: 360px !important;
         object-fit: cover !important;
       }
       .vjs-loading-spinner {
@@ -28,6 +33,34 @@
       .vjs-control-bar {
         display: none !important;
       }
+      /* Fullscreen overlay buttons */
+      .fullscreen-nav-button {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30vw;
+        height: 30vh;
+        background-color: rgba(255, 20, 147, 0.3);
+        border: none;
+        cursor: pointer;
+        z-index: 9999;
+        transition: background-color 0.2s;
+      }
+      .fullscreen-nav-button:hover {
+        background-color: rgba(255, 20, 147, 0.5);
+      }
+      .fullscreen-nav-button.left {
+        left: 0;
+        border-radius: 0 10px 10px 0;
+      }
+      .fullscreen-nav-button.right {
+        right: 0;
+        border-radius: 10px 0 0 10px;
+      }
+      /* Show buttons only in fullscreen */
+      .video-js.vjs-fullscreen ~ .fullscreen-nav-button {
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -38,8 +71,8 @@
         class="video-js vjs-default-skin"
         controls
         autoplay
-        width="180"
-        height="320"
+        width="360"
+        height="640"
         data-setup='{
         "techOrder": ["youtube"],
         "sources": [
@@ -56,8 +89,8 @@
         class="video-js vjs-default-skin"
         controls
         autoplay
-        width="180"
-        height="320"
+        width="360"
+        height="640"
         data-setup='{
         "techOrder": ["youtube"],
         "sources": [
@@ -74,8 +107,8 @@
         class="video-js vjs-default-skin"
         controls
         autoplay
-        width="180"
-        height="320"
+        width="360"
+        height="640"
         data-setup='{
         "techOrder": ["youtube"],
         "sources": [
@@ -92,8 +125,8 @@
         class="video-js vjs-default-skin"
         controls
         autoplay
-        width="180"
-        height="320"
+        width="360"
+        height="640"
         data-setup='{
         "techOrder": ["youtube"],
         "sources": [
@@ -105,6 +138,10 @@
     }'
       ></video>
     </div>
+
+    <!-- Fullscreen navigation buttons -->
+    <button class="fullscreen-nav-button left" id="prev-btn"></button>
+    <button class="fullscreen-nav-button right" id="next-btn"></button>
 
     <div
       id="interaction-log"
@@ -224,32 +261,6 @@
 
           // Make the video container focusable
           const videoElement = this.el();
-          videoElement.setAttribute("tabindex", "0");
-
-          // Add click handler to play/pause the video
-          videoElement.addEventListener("click", function () {
-            if (player.paused()) {
-              player.play();
-              logInteraction("Click on " + videoId + " (play)");
-            } else {
-              player.pause();
-              logInteraction("Click on " + videoId + " (pause)");
-            }
-          });
-
-          // Add keydown handler for spacebar
-          videoElement.addEventListener("keydown", function (event) {
-            if (event.key === " " || event.key === "Spacebar") {
-              event.preventDefault(); // Prevent page scroll
-              if (player.paused()) {
-                player.play();
-                logInteraction("Spacebar on " + videoId + " (play)");
-              } else {
-                player.pause();
-                logInteraction("Spacebar on " + videoId + " (pause)");
-              }
-            }
-          });
 
           // Handler for when play is triggered
           this.on("play", function () {
@@ -264,20 +275,86 @@
                 videojs(otherId).pause();
               }
             });
-          });
 
-          setInterval(() => {
-            if (!this.paused()) {
-              if (
-                document.activeElement === this.el().querySelector("iframe")
-              ) {
-                this.el().focus();
-                console.log(document.activeElement);
-              }
+            // Request fullscreen when video starts playing
+            if (player.requestFullscreen) {
+              player.requestFullscreen();
             }
-          }, 1000);
+          });
         });
       });
+
+      // Add click handlers for fullscreen navigation buttons
+      document
+        .getElementById("prev-btn")
+        .addEventListener("click", function () {
+          console.log("Prev button clicked, current index:", currentVideoIndex);
+
+          // Calculate next index
+          let newIndex;
+          if (currentVideoIndex === null) {
+            newIndex = videoIds.length - 1;
+          } else {
+            newIndex =
+              (currentVideoIndex - 1 + videoIds.length) % videoIds.length;
+          }
+
+          console.log(
+            "Moving to index:",
+            newIndex,
+            "(",
+            videoIds[newIndex],
+            ")",
+          );
+
+          // Exit fullscreen from current video
+          if (currentVideoIndex !== null) {
+            const currentPlayer = videojs(videoIds[currentVideoIndex]);
+            if (currentPlayer.isFullscreen()) {
+              currentPlayer.exitFullscreen();
+            }
+          }
+
+          // Play new video (this will trigger play event which updates currentVideoIndex)
+          const prevPlayer = videojs(videoIds[newIndex]);
+          prevPlayer.play();
+          logInteraction("Left button -> " + videoIds[newIndex]);
+        });
+
+      document
+        .getElementById("next-btn")
+        .addEventListener("click", function () {
+          console.log("Next button clicked, current index:", currentVideoIndex);
+
+          // Calculate next index
+          let newIndex;
+          if (currentVideoIndex === null) {
+            newIndex = 0;
+          } else {
+            newIndex = (currentVideoIndex + 1) % videoIds.length;
+          }
+
+          console.log(
+            "Moving to index:",
+            newIndex,
+            "(",
+            videoIds[newIndex],
+            ")",
+          );
+
+          // Exit fullscreen from current video
+          if (currentVideoIndex !== null) {
+            const currentPlayer = videojs(videoIds[currentVideoIndex]);
+            if (currentPlayer.isFullscreen()) {
+              currentPlayer.exitFullscreen();
+            }
+          }
+
+          // Play new video (this will trigger play event which updates currentVideoIndex)
+          const nextPlayer = videojs(videoIds[newIndex]);
+          nextPlayer.play();
+          logInteraction("Right button -> " + videoIds[newIndex]);
+        });
 
       // Add keyboard arrow key handlers
       document.addEventListener("keydown", function (event) {

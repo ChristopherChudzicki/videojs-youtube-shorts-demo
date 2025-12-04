@@ -59,6 +59,7 @@
         background: #000;
         border-radius: 8px;
         overflow: hidden;
+        touch-action: pan-x pan-y; /* Allow panning in both directions */
       }
 
       .embla__slide__video iframe {
@@ -68,6 +69,26 @@
         width: 100%;
         height: 100%;
         border: none;
+        pointer-events: auto;
+      }
+
+      /* Overlay that captures horizontal swipes but allows vertical scrolling and clicks */
+      .embla__slide__video::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* On touch devices, add a subtle overlay during horizontal swipes */
+      @media (pointer: coarse) {
+        .embla__slide__video {
+          touch-action: pan-x; /* Only allow horizontal panning on touch devices */
+        }
       }
 
       .embla__slide__caption {

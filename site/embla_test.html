@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Embla Carousel with YouTube Videos</title>
+
+    <!-- Embla Carousel CSS from CDN -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/embla-carousel@8.0.0/embla-carousel.css"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        padding: 40px 20px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #1a1a1a;
+        color: #fff;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 40px;
+        color: #fff;
+      }
+
+      .embla {
+        overflow: hidden;
+        position: relative;
+        border-radius: 12px;
+        background: #000;
+      }
+
+      .embla__container {
+        display: flex;
+        gap: 20px;
+        padding: 20px 0;
+      }
+
+      .embla__slide {
+        flex: 0 0 80%;
+        min-width: 0;
+        position: relative;
+        padding: 0 10px;
+      }
+
+      .embla__slide__video {
+        position: relative;
+        width: 100%;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        touch-action: pan-x pan-y; /* Allow panning in both directions */
+      }
+
+      .embla__slide__video iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        pointer-events: auto;
+      }
+
+      /* Overlay that captures horizontal swipes but allows vertical scrolling and clicks */
+      .embla__slide__video::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* On touch devices, add a subtle overlay during horizontal swipes */
+      @media (pointer: coarse) {
+        .embla__slide__video {
+          touch-action: pan-x; /* Only allow horizontal panning on touch devices */
+        }
+      }
+
+      .embla__slide__caption {
+        margin-top: 12px;
+        text-align: center;
+        color: #ccc;
+        font-size: 14px;
+      }
+
+      /* Navigation buttons */
+      .embla__buttons {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        margin-top: 24px;
+      }
+
+      .embla__button {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s;
+      }
+
+      .embla__button:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .embla__button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      /* Dots navigation */
+      .embla__dots {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+      }
+
+      .embla__dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        padding: 0;
+      }
+
+      .embla__dot:hover {
+        background: rgba(255, 255, 255, 0.5);
+      }
+
+      .embla__dot--selected {
+        background: #fff;
+        transform: scale(1.2);
+      }
+
+      @media (max-width: 768px) {
+        .embla__slide {
+          flex: 0 0 90%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Embla Carousel with YouTube Videos</h1>
+
+      <div class="embla">
+        <div class="embla__container">
+          <!-- Slide 1 -->
+          <div class="embla__slide">
+            <div class="embla__slide__video">
+              <iframe
+                src="https://www.youtube.com/embed/yWkxf_Ss-ZM"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              >
+              </iframe>
+            </div>
+            <div class="embla__slide__caption">Video 1</div>
+          </div>
+
+          <!-- Slide 2 -->
+          <div class="embla__slide">
+            <div class="embla__slide__video">
+              <iframe
+                src="https://www.youtube.com/embed/8_ko7vuwISo"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              >
+              </iframe>
+            </div>
+            <div class="embla__slide__caption">Video 2</div>
+          </div>
+
+          <!-- Slide 3 -->
+          <div class="embla__slide">
+            <div class="embla__slide__video">
+              <iframe
+                src="https://www.youtube.com/embed/TGMqGCxSJzg"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              >
+              </iframe>
+            </div>
+            <div class="embla__slide__caption">Video 3</div>
+          </div>
+
+          <!-- Slide 4 -->
+          <div class="embla__slide">
+            <div class="embla__slide__video">
+              <iframe
+                src="https://www.youtube.com/embed/Tx0t0pARBjI"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              >
+              </iframe>
+            </div>
+            <div class="embla__slide__caption">Video 4</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Buttons -->
+      <div class="embla__buttons">
+        <button class="embla__button embla__button--prev">← Previous</button>
+        <button class="embla__button embla__button--next">Next →</button>
+      </div>
+
+      <!-- Dots Navigation -->
+      <div class="embla__dots"></div>
+    </div>
+
+    <!-- Embla Carousel JS from CDN -->
+    <script src="https://unpkg.com/embla-carousel@8.0.0/embla-carousel.umd.js"></script>
+
+    <script>
+      // Initialize Embla Carousel
+      const emblaNode = document.querySelector(".embla");
+      const prevBtn = document.querySelector(".embla__button--prev");
+      const nextBtn = document.querySelector(".embla__button--next");
+      const dotsNode = document.querySelector(".embla__dots");
+
+      // Create Embla instance - pass the viewport element
+      const emblaApi = EmblaCarousel(emblaNode, {
+        loop: true,
+        align: "center",
+        slidesToScroll: 1,
+        skipSnaps: false,
+        dragFree: false,
+      });
+
+      // Setup Previous/Next buttons
+      const setupPrevNextBtns = () => {
+        const updatePrevNextBtns = () => {
+          if (emblaApi.canScrollPrev()) {
+            prevBtn.removeAttribute("disabled");
+          } else {
+            prevBtn.setAttribute("disabled", "disabled");
+          }
+
+          if (emblaApi.canScrollNext()) {
+            nextBtn.removeAttribute("disabled");
+          } else {
+            nextBtn.setAttribute("disabled", "disabled");
+          }
+        };
+
+        prevBtn.addEventListener("click", () => {
+          emblaApi.scrollPrev();
+        });
+
+        nextBtn.addEventListener("click", () => {
+          emblaApi.scrollNext();
+        });
+
+        emblaApi.on("select", updatePrevNextBtns);
+        emblaApi.on("init", updatePrevNextBtns);
+        emblaApi.on("reInit", updatePrevNextBtns);
+
+        return () => {
+          prevBtn.removeEventListener("click", emblaApi.scrollPrev);
+          nextBtn.removeEventListener("click", emblaApi.scrollNext);
+        };
+      };
+
+      // Setup dots navigation
+      const setupDots = () => {
+        const scrollSnaps = emblaApi.scrollSnapList();
+        const dots = [];
+
+        scrollSnaps.forEach((_, index) => {
+          const dot = document.createElement("button");
+          dot.classList.add("embla__dot");
+          dot.setAttribute("type", "button");
+          dot.setAttribute("aria-label", `Go to slide ${index + 1}`);
+
+          dot.addEventListener("click", () => emblaApi.scrollTo(index));
+
+          dotsNode.appendChild(dot);
+          dots.push(dot);
+        });
+
+        const updateDots = () => {
+          const selectedIndex = emblaApi.selectedScrollSnap();
+          dots.forEach((dot, index) => {
+            if (index === selectedIndex) {
+              dot.classList.add("embla__dot--selected");
+            } else {
+              dot.classList.remove("embla__dot--selected");
+            }
+          });
+        };
+
+        emblaApi.on("select", updateDots);
+        emblaApi.on("init", updateDots);
+
+        return () => {
+          dots.forEach((dot) => dot.remove());
+        };
+      };
+
+      // Initialize controls
+      setupPrevNextBtns();
+      setupDots();
+
+      // Log for debugging
+      console.log(
+        "Embla Carousel initialized with",
+        emblaApi.slideNodes().length,
+        "slides",
+      );
+    </script>
+  </body>
+</html>

@@ -10,13 +10,43 @@
     <script src="./static/videojs/dist/video.min.js"></script>
     <script src="./static/videojs-youtube/dist/Youtube.min.js"></script>
     <style>
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        min-height: calc(100vh + 1px);
+      }
+      #video-carousel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100dvh;
+        background: black;
+        z-index: 1000;
+      }
+      .video-js {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100vw !important;
+        height: 100dvh !important;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease;
+      }
+      .video-js.active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 10;
+      }
       .video-js div:has(iframe) {
         width: 100% !important;
         height: 100% !important;
       }
       .vjs-poster img {
-        height: 640px !important;
-        width: 360px !important;
+        width: 100vw !important;
+        height: 100dvh !important;
         object-fit: cover !important;
       }
       .vjs-loading-spinner {
@@ -25,16 +55,14 @@
       .vjs-big-play-button {
         display: none !important;
       }
-      /* Make YouTube iframes non-interactive to prevent control conflicts */
       .video-js iframe {
         /* pointer-events: none; */
       }
-      /* Hide VideoJS control bar */
       .vjs-control-bar {
         display: none !important;
       }
-      /* Fullscreen overlay buttons */
-      .fullscreen-nav-button {
+      /* Navigation buttons */
+      .nav-button {
         position: fixed;
         top: 50%;
         transform: translateY(-50%);
@@ -46,26 +74,24 @@
         z-index: 9999;
         transition: background-color 0.2s;
       }
-      .fullscreen-nav-button:hover {
+      .nav-button:hover {
         background-color: rgba(255, 20, 147, 0.5);
       }
-      .fullscreen-nav-button.left {
+      .nav-button.left {
         left: 0;
         border-radius: 0 10px 10px 0;
       }
-      .fullscreen-nav-button.right {
+      .nav-button.right {
         right: 0;
         border-radius: 10px 0 0 10px;
       }
-      /* Show buttons only in fullscreen */
-      .video-js.vjs-fullscreen ~ .fullscreen-nav-button {
-        display: block;
+      #page-content {
+        display: none;
       }
     </style>
   </head>
   <body>
-    <h1>VideoJS YouTube Shorts Demo</h1>
-    <div id="video-group">
+    <div id="video-carousel">
       <video
         id="vid1"
         class="video-js vjs-default-skin"
@@ -137,107 +163,110 @@
         ]
     }'
       ></video>
+
+      <!-- Navigation buttons -->
+      <button class="nav-button left" id="prev-btn"></button>
+      <button class="nav-button right" id="next-btn"></button>
     </div>
 
-    <!-- Fullscreen navigation buttons -->
-    <button class="fullscreen-nav-button left" id="prev-btn"></button>
-    <button class="fullscreen-nav-button right" id="next-btn"></button>
+    <div id="page-content">
+      <h1>VideoJS YouTube Shorts Demo</h1>
+      <div
+        id="interaction-log"
+        style="
+          margin-top: 20px;
+          padding: 10px;
+          border: 1px solid #ccc;
+          font-family: monospace;
+        "
+      >
+        Last interaction: <span id="last-interaction">None</span>
+      </div>
 
-    <div
-      id="interaction-log"
-      style="
-        margin-top: 20px;
-        padding: 10px;
-        border: 1px solid #ccc;
-        font-family: monospace;
-      "
-    >
-      Last interaction: <span id="last-interaction">None</span>
-    </div>
+      <div>
+        Video Links:
+        <ul>
+          <li>
+            <a href="https://www.youtube.com/shorts/yWkxf_Ss-ZM"
+              >Is Moore's Law still true today?</a
+            >
+          </li>
+          <li>
+            <a href="https://www.youtube.com/shorts/8_ko7vuwISo"
+              >Every great idea started as a bad idea</a
+            >
+          </li>
+          <li>
+            <a href="https://www.youtube.com/shorts/TGMqGCxSJzg"
+              >Recursions don't have to be scary</a
+            >
+          </li>
+          <li>
+            <a href="https://www.youtube.com/shorts/Tx0t0pARBjI"
+              >How do we learn what we know?</a
+            >
+          </li>
+        </ul>
+      </div>
 
-    <div>
-      Video Links:
-      <ul>
-        <li>
-          <a href="https://www.youtube.com/shorts/yWkxf_Ss-ZM"
-            >Is Moore's Law still true today?</a
-          >
-        </li>
-        <li>
-          <a href="https://www.youtube.com/shorts/8_ko7vuwISo"
-            >Every great idea started as a bad idea</a
-          >
-        </li>
-        <li>
-          <a href="https://www.youtube.com/shorts/TGMqGCxSJzg"
-            >Recursions don't have to be scary</a
-          >
-        </li>
-        <li>
-          <a href="https://www.youtube.com/shorts/Tx0t0pARBjI"
-            >How do we learn what we know?</a
-          >
-        </li>
-      </ul>
-    </div>
+      <div>
+        <h2>This page:</h2>
+        <ol>
+          <li>
+            Uses VideoJS to load 4 youtube videos directly from Youtube Shorts
+            embed code.
+          </li>
+          <li>
+            Supports keyboard controls similar to a vertical video overlay:
+            <ol>
+              <li>Clicking on a video toggles play/pause.</li>
+              <li>
+                Pressing spacebar when a video is focused toggles play/pause.
+              </li>
+              <li>
+                Pressing left/right arrows plays the previous/next video (with
+                wrap-around) and focuses it.
+              </li>
+            </ol>
+          </li>
+          <li>
+            Potential technical problems::
+            <ol>
+              <li>
+                <p>
+                  <strong>Conflicting keyboard controls:</strong> VideoJS embeds
+                  the YouTube iframe. It has its own keyboard controls, which
+                  will conflict with ours.
+                </p>
 
-    <div>
-      <h2>This page:</h2>
-      <ol>
-        <li>
-          Uses VideoJS to load 4 youtube videos directly from Youtube Shorts
-          embed code.
-        </li>
-        <li>
-          Supports keyboard controls similar to a vertical video overlay:
-          <ol>
-            <li>Clicking on a video toggles play/pause.</li>
-            <li>
-              Pressing spacebar when a video is focused toggles play/pause.
-            </li>
-            <li>
-              Pressing left/right arrows plays the previous/next video (with
-              wrap-around) and focuses it.
-            </li>
-          </ol>
-        </li>
-        <li>
-          Potential technical problems::
-          <ol>
-            <li>
-              <p>
-                <strong>Conflicting keyboard controls:</strong> VideoJS embeds
-                the YouTube iframe. It has its own keyboard controls, which will
-                conflict with ours.
-              </p>
+                <p>
+                  This demo skirts the issue by disabling focusing the iframe.
+                  However, that causes other issues. The "Subscribe" and "Watch
+                  again on youtube" (shown at end of video) buttons are
+                  non-functional.
+                </p>
 
-              <p>
-                This demo skirts the issue by disabling focusing the iframe.
-                However, that causes other issues. The "Subscribe" and "Watch
-                again on youtube" (shown at end of video) buttons are
-                non-functional.
-              </p>
-
-              <p>
-                There are potentially other workarounds, like defocusing the
-                iframe a short time (100ms?) after it gets focused. That may
-                have other disadvantages.
-              </p>
-            </li>
-            <li>
-              We don't currently seem to get ads in embedded youtube videos.
-              Will that always be the case? Not in our control.
-            </li>
-            <li>
-              We could probably build this without VideoJS and use the YouTube
-              Player API directly. I suspect VideoJS is wworthwhile. It has
-              better docs, supports multiple technologies if we switch away from
-              youtube as a source, and provides scaffolding for thigns like an
-              overlay image.
-            </li>
-          </ol>
-        </li>
-      </ol>
+                <p>
+                  There are potentially other workarounds, like defocusing the
+                  iframe a short time (100ms?) after it gets focused. That may
+                  have other disadvantages.
+                </p>
+              </li>
+              <li>
+                We don't currently seem to get ads in embedded youtube videos.
+                Will that always be the case? Not in our control.
+              </li>
+              <li>
+                We could probably build this without VideoJS and use the YouTube
+                Player API directly. I suspect VideoJS is wworthwhile. It has
+                better docs, supports multiple technologies if we switch away
+                from youtube as a source, and provides scaffolding for thigns
+                like an overlay image.
+              </li>
+            </ol>
+          </li>
+        </ol>
+      </div>
     </div>
     <script>
       // Initialize all video players and add play event handlers
@@ -249,6 +278,25 @@
         document.getElementById("last-interaction").textContent = message;
       }
 
+      // Function to show specific video
+      function showVideo(index) {
+        console.log("Showing video:", index, videoIds[index]);
+        currentVideoIndex = index;
+
+        // Update active class on all videos
+        videoIds.forEach(function (videoId, i) {
+          const player = videojs(videoId);
+          const el = player.el();
+          if (i === index) {
+            el.classList.add("active");
+            player.play();
+          } else {
+            el.classList.remove("active");
+            player.pause();
+          }
+        });
+      }
+
       videoIds.forEach(function (videoId, index) {
         const player = videojs(videoId);
 
@@ -258,129 +306,41 @@
           if (iframe) {
             iframe.setAttribute("tabindex", "-1");
           }
-
-          // Make the video container focusable
-          const videoElement = this.el();
-
-          // Handler for when play is triggered
-          this.on("play", function () {
-            console.log("Play triggered on " + videoId);
-
-            // Update current video index
-            currentVideoIndex = index;
-
-            // Pause all other videos
-            videoIds.forEach(function (otherId) {
-              if (otherId !== videoId) {
-                videojs(otherId).pause();
-              }
-            });
-
-            // Request fullscreen when video starts playing
-            if (player.requestFullscreen) {
-              player.requestFullscreen();
-            }
-          });
         });
       });
 
-      // Add click handlers for fullscreen navigation buttons
+      // Show first video initially
+      showVideo(0);
+
+      // Add click handlers for navigation buttons
       document
         .getElementById("prev-btn")
         .addEventListener("click", function () {
-          console.log("Prev button clicked, current index:", currentVideoIndex);
-
-          // Calculate next index
-          let newIndex;
-          if (currentVideoIndex === null) {
-            newIndex = videoIds.length - 1;
-          } else {
-            newIndex =
-              (currentVideoIndex - 1 + videoIds.length) % videoIds.length;
-          }
-
-          console.log(
-            "Moving to index:",
-            newIndex,
-            "(",
-            videoIds[newIndex],
-            ")",
-          );
-
-          // Exit fullscreen from current video
-          if (currentVideoIndex !== null) {
-            const currentPlayer = videojs(videoIds[currentVideoIndex]);
-            if (currentPlayer.isFullscreen()) {
-              currentPlayer.exitFullscreen();
-            }
-          }
-
-          // Play new video (this will trigger play event which updates currentVideoIndex)
-          const prevPlayer = videojs(videoIds[newIndex]);
-          prevPlayer.play();
+          const newIndex =
+            (currentVideoIndex - 1 + videoIds.length) % videoIds.length;
+          showVideo(newIndex);
           logInteraction("Left button -> " + videoIds[newIndex]);
         });
 
       document
         .getElementById("next-btn")
         .addEventListener("click", function () {
-          console.log("Next button clicked, current index:", currentVideoIndex);
-
-          // Calculate next index
-          let newIndex;
-          if (currentVideoIndex === null) {
-            newIndex = 0;
-          } else {
-            newIndex = (currentVideoIndex + 1) % videoIds.length;
-          }
-
-          console.log(
-            "Moving to index:",
-            newIndex,
-            "(",
-            videoIds[newIndex],
-            ")",
-          );
-
-          // Exit fullscreen from current video
-          if (currentVideoIndex !== null) {
-            const currentPlayer = videojs(videoIds[currentVideoIndex]);
-            if (currentPlayer.isFullscreen()) {
-              currentPlayer.exitFullscreen();
-            }
-          }
-
-          // Play new video (this will trigger play event which updates currentVideoIndex)
-          const nextPlayer = videojs(videoIds[newIndex]);
-          nextPlayer.play();
+          const newIndex = (currentVideoIndex + 1) % videoIds.length;
+          showVideo(newIndex);
           logInteraction("Right button -> " + videoIds[newIndex]);
         });
 
       // Add keyboard arrow key handlers
       document.addEventListener("keydown", function (event) {
         if (event.key === "ArrowRight") {
-          // Move to next video (with wrap-around)
-          if (currentVideoIndex === null) {
-            currentVideoIndex = 0;
-          } else {
-            currentVideoIndex = (currentVideoIndex + 1) % videoIds.length;
-          }
-          const nextPlayer = videojs(videoIds[currentVideoIndex]);
-          nextPlayer.play();
-          nextPlayer.el().focus();
-          logInteraction("Arrow Right -> " + videoIds[currentVideoIndex]);
+          const newIndex = (currentVideoIndex + 1) % videoIds.length;
+          showVideo(newIndex);
+          logInteraction("Arrow Right -> " + videoIds[newIndex]);
         } else if (event.key === "ArrowLeft") {
-          // Move to previous video (with wrap-around)
-          if (currentVideoIndex === null) {
-            currentVideoIndex = videoIds.length - 1;
-          } else {
-            currentVideoIndex =
-              (currentVideoIndex - 1 + videoIds.length) % videoIds.length;
-          }
-          const prevPlayer = videojs(videoIds[currentVideoIndex]);
-          prevPlayer.play();
-          prevPlayer.el().focus();
-          logInteraction("Arrow Left -> " + videoIds[currentVideoIndex]);
+          const newIndex =
+            (currentVideoIndex - 1 + videoIds.length) % videoIds.length;
+          showVideo(newIndex);
+          logInteraction("Arrow Left -> " + videoIds[newIndex]);
         }
       });
     </script>
